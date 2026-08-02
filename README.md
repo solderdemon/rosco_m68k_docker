@@ -1,104 +1,117 @@
-## rosco_m68k Docker image
+# rosco_m68k Docker image
 
-This is a Debian-based docker image with the rosco_m68k toolchain
-preinstalled, for easy spin-up of the build tooling on any
-Docker-supported platform.
+A Docker development image containing the rosco_m68k GCC 13/Newlib toolchain,
+a generic m68k GCC 13 cross-compiler, vasm and srecord. It provides the same
+Linux build environment for local development and CI without installing the
+m68k toolchain on the host.
 
-### Getting started
+The published image currently targets `linux/amd64`. Docker Desktop can run it
+through emulation on ARM hosts by passing `--platform linux/amd64`.
 
-You can just run the image - this will pull it automatically if
-you don't have it locally:
+## Included tools
 
-```shell
-docker run -it roscopeco/rosco_m68k
+- `m68k-elf-rosco-*`: the rosco_m68k GCC 13/Newlib toolchain
+- `m68k-elf-*`: the generic freestanding GCC 13 toolchain and binutils
+- `vasm` (all targets)
+- `srecord`
+- `xosera-copasm`
+- Python
+- Git, Make and the standard C/C++ build tools
 
-```
-
-Or to just pull it:
-
-```shell
-docker pull roscopeco/rosco_m68k
-```
-
-### Using for local development
-
-The primary aim of the container right now is to give us a way to do
-repeatable builds, and maybe allow us to do things like run tests
-and whatnot in Github actions.
-
-_However_, there is scope for making local development easier with 
-the container - some notes on that are provided below.
-
-> **Note** there are numerous quality-of-life improvements that could
-> be implemented in the container to make local dev easier / more fun.
->
-> If there's sufficient desire, we'll do that!
-
-#### Mounting a local directory
-
-> **Note** You could also go with mounting a local directory as the
-> `/home/linuxbrew` directory in your container - this will allow 
-> you to make persistent changes inside the home directory on the
-> container.
->
-> Without that, any changes you _do_ make in non-shared directories
-> will **not** be persisted.
-
-For ease of copying files between the container and your host, you
-can mount a local directory inside the container with the `-v` option:
+## Pull the published image
 
 ```shell
-docker run -v "$(pwd)/rosco_m68k:/rosco_m68k" -it roscopeco/rosco_m68k
+docker pull roscopeco/rosco_m68k:latest
 ```
 
-> **Note** if you already have the main `rosco_m68k` repository checked
-> out locally, it's recommended to start with a fresh clone for this -
-> otherwise it's likely you'll run into issues with binary compatibility
-> between your host and the Linux inside the container.
->
-> Just do `git clone https://github.com/rosco-m68k/rosco_m68k.git` in 
-> some directory where you don't already have a clone to grab a fresh,
-> and then pass in that path to the `-v` option (before the colon).
+For reproducible builds, use a versioned tag or image digest instead of
+`latest`:
 
-#### zsh setup
+```shell
+docker pull roscopeco/rosco_m68k@sha256:<digest>
+```
 
-By default, the container will use the `zsh` shell
+## Build a project
 
-> **Note** you can override this if you like - use the `--entrypoint` 
-> argument to docker, e.g for `bash`:
->
-> `docker run -it --entrypoint /bin/bash roscopeco/rosco_m68k`
+Run the following command from the root of a project that uses the toolchain:
 
-When starting the container, you'll be presented with a message from 
-`zsh` telling you that you don't have start files:
+```shell
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  --env HOME=/tmp \
+  --volume "$PWD:/workspace" \
+  --workdir /workspace \
+  roscopeco/rosco_m68k:latest \
+  make
+```
 
-> This is the Z Shell configuration function for new users, 
-> zsh-newuser-install.
-> You are seeing this message because you have no zsh startup files
-> (the files .zshenv, .zprofile, .zshrc, .zlogin in the directory
-> ~).  This function can help you with a few settings that should
-> make your use of the shell easier.
+Using the host UID and GID keeps generated files owned by the current user.
+Replace `make` with any build command required by the project.
 
-The recommended thing to do here if you're going to be using 
-your new container in the terminal is to select option `2`, which
-will create sensible default files for you.
+On an ARM host, add this option:
 
-### Based on
+```shell
+--platform linux/amd64
+```
 
-* `minideb` image from Bitnami
+## Open an interactive shell
 
-### What's included
+```shell
+docker run --rm -it \
+  --user "$(id -u):$(id -g)" \
+  --env HOME=/tmp \
+  --volume "$PWD:/workspace" \
+  --workdir /workspace \
+  roscopeco/rosco_m68k:latest
+```
 
-* `m68k-elf-gcc` and related `binutils`
-* `vasm` (all targets)
-* srecord
+The image defaults to zsh with startup files disabled. Override the command
+with `/bin/bash` if preferred.
 
-### Copyright
+## Build and test the image locally
 
-Dockerfile and build Copyright (c)2023 Ross Bamford & Contributors.
-Licensed under the MIT license.
+This repository includes convenience Make targets:
 
-This image consists of open-source software packages each of which
-are covered by their own license. These licenses are unchanged by this
-packaging-only project - See their respective LICENSE files.
+```shell
+make image
+make smoke
+make shell
+```
 
+Override the local image name or target platform when necessary:
+
+```shell
+make image IMAGE=my-toolchain:dev PLATFORM=linux/amd64
+```
+
+## CI and publishing
+
+GitHub Actions builds and smoke-tests every pull request. Pushes to `main` and
+tags matching `v*` are published after the test job succeeds.
+
+Publishing requires these repository secrets:
+
+- `DOCKER_USERNAME`
+- `DOCKER_TOKEN` (a Docker Hub access token with read and write permissions)
+
+Set the optional repository variable `DOCKER_IMAGE` to publish to a different
+Docker Hub repository. Its default is `roscopeco/rosco_m68k`.
+
+The workflow publishes:
+
+- `latest` from the default branch
+- the Git tag for tagged releases, for example `v1.0.0`
+- a commit tag in the form `sha-<short-sha>`
+
+Published images include BuildKit provenance and an SBOM.
+
+The Dockerfile pins the Ubuntu base image, Homebrew installer script and
+rosco-m68k tap commits. Homebrew itself and packages from Homebrew Core are
+still resolved when the image is built, so use a published image digest when
+byte-for-byte repeatability is required. Dependency updates are verified by
+the smoke-test job.
+
+## License
+
+The Dockerfile and build configuration are licensed under the MIT License.
+Software installed in the image remains covered by its respective licenses.
