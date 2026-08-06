@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE_NAME: ${{ vars.DOCKER_IMAGE || 'roscopeco/rosco_m68k' }}
+  IMAGE_NAME: ${{ vars.DOCKER_IMAGE || 'solderdemon/rosco_m68k' }}
 
 jobs:
   test:

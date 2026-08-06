@@ -21,14 +21,14 @@ through emulation on ARM hosts by passing `--platform linux/amd64`.
 ## Pull the published image
 
 ```shell
-docker pull roscopeco/rosco_m68k:latest
+docker pull solderdemon/rosco_m68k:latest
 ```
 
 For reproducible builds, use a versioned tag or image digest instead of
 `latest`:
 
 ```shell
-docker pull roscopeco/rosco_m68k@sha256:<digest>
+docker pull solderdemon/rosco_m68k@sha256:<digest>
 ```
 
 ## Build a project
@@ -41,7 +41,7 @@ docker run --rm \
   --env HOME=/tmp \
   --volume "$PWD:/workspace" \
   --workdir /workspace \
-  roscopeco/rosco_m68k:latest \
+  solderdemon/rosco_m68k:latest \
   make
 ```
 
@@ -62,7 +62,7 @@ docker run --rm -it \
   --env HOME=/tmp \
   --volume "$PWD:/workspace" \
   --workdir /workspace \
-  roscopeco/rosco_m68k:latest
+  solderdemon/rosco_m68k:latest
 ```
 
 The image defaults to zsh with startup files disabled. Override the command
@@ -95,7 +95,7 @@ Publishing requires these repository secrets:
 - `DOCKER_TOKEN` (a Docker Hub access token with read and write permissions)
 
 Set the optional repository variable `DOCKER_IMAGE` to publish to a different
-Docker Hub repository. Its default is `roscopeco/rosco_m68k`.
+Docker Hub repository. Its default is `solderdemon/rosco_m68k`.
 
 The workflow publishes:
 
