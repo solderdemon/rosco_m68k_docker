@@ -42,11 +42,15 @@ docker run --rm \
   --volume "$PWD:/workspace" \
   --workdir /workspace \
   solderdemon/rosco_m68k:latest \
-  make
+  make PROGRAM_BASENAME="$(basename "$PWD")"
 ```
 
 Using the host UID and GID keeps generated files owned by the current user.
 Replace `make` with any build command required by the project.
+
+`PROGRAM_BASENAME` names the generated artifacts after the project directory
+(for example, `my-project.bin`) instead of the container working directory
+(`workspace.bin`).
 
 On an ARM host, add this option:
 
