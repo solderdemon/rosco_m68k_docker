@@ -51,6 +51,12 @@ RUN brew install python \
     && brew link --overwrite vasm-all \
     && brew cleanup
 
+# The CLI runs the image with the host UID/GID.  Make Homebrew's prefix
+# traversable so that user can execute the toolchain binaries.
+USER root
+RUN chmod 755 /home/linuxbrew
+USER linuxbrew
+
 RUN command -v m68k-elf-gcc \
     && command -v m68k-elf-rosco-gcc \
     && command -v vasmm68k_mot \
