@@ -1,10 +1,10 @@
 IMAGE ?= rosco-m68k-toolchain:local
-PLATFORM ?= linux/amd64
+PLATFORM ?=
 
 .PHONY: image shell smoke
 
 image:
-	docker build --platform "$(PLATFORM)" --tag "$(IMAGE)" .
+	docker build $(if $(PLATFORM),--platform "$(PLATFORM)") --tag "$(IMAGE)" .
 
 shell: image
 	docker run --rm --interactive --tty \
@@ -15,7 +15,7 @@ shell: image
 		"$(IMAGE)"
 
 smoke: image
-	docker run --rm "$(IMAGE)" sh -c \
-		'command -v m68k-elf-gcc && command -v m68k-elf-ld && \
-		 command -v m68k-elf-rosco-gcc && command -v m68k-elf-rosco-ld && \
-		 command -v vasmm68k_mot && command -v srec_cat && command -v xosera-copasm'
+	docker run --rm --interactive \
+		--env HOME=/tmp \
+		--user "$$(id -u):$$(id -g)" \
+		"$(IMAGE)" sh < test/smoke.sh

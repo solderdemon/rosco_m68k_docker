@@ -5,8 +5,9 @@ a generic m68k GCC 13 cross-compiler, vasm and srecord. It provides the same
 Linux build environment for local development and CI without installing the
 m68k toolchain on the host.
 
-The published image currently targets `linux/amd64`. Docker Desktop can run it
-through emulation on ARM hosts by passing `--platform linux/amd64`.
+The build and publishing workflow targets `linux/amd64` and `linux/arm64`.
+After a multi-platform image is published, Docker selects the host architecture
+automatically. Older published tags may contain only `linux/amd64`.
 
 ## Included tools
 
@@ -52,12 +53,6 @@ Replace `make` with any build command required by the project.
 (for example, `my-project.bin`) instead of the container working directory
 (`workspace.bin`).
 
-On an ARM host, add this option:
-
-```shell
---platform linux/amd64
-```
-
 ## Open an interactive shell
 
 ```shell
@@ -82,7 +77,8 @@ make smoke
 make shell
 ```
 
-Override the local image name or target platform when necessary:
+The local build defaults to the Docker host architecture. Override the image
+name or target platform when necessary:
 
 ```shell
 make image IMAGE=my-toolchain:dev PLATFORM=linux/amd64
@@ -90,7 +86,7 @@ make image IMAGE=my-toolchain:dev PLATFORM=linux/amd64
 
 ## CI and publishing
 
-GitHub Actions builds and smoke-tests every pull request. Pushes to `main` and
+GitHub Actions builds and smoke-tests both architectures on native runners for every pull request. Pushes to `main` and
 tags matching `v*` are published after the test job succeeds.
 
 Publishing requires these repository secrets:
@@ -110,7 +106,7 @@ The workflow publishes:
 Published images include BuildKit provenance and an SBOM.
 
 The Dockerfile pins the Ubuntu base image, Homebrew installer script and
-rosco-m68k tap commits. Homebrew itself and packages from Homebrew Core are
+rosco-m68k tap and vasm mirror commits. Homebrew itself and packages from Homebrew Core are
 still resolved when the image is built, so use a published image digest when
 byte-for-byte repeatability is required. Dependency updates are verified by
 the smoke-test job.

@@ -37,10 +37,20 @@ RUN NONINTERACTIVE=1 /bin/bash -c \
 # Keep both the generic m68k-elf compiler and the rosco_m68k Newlib compiler.
 # The generic kegs are temporarily unlinked while the rosco toolchain is linked,
 # then restored so both command prefixes are available in the final image.
+# Use a pinned mirror of vasm 1.9d because the tap's source URL is unavailable.
+# Homebrew defaults to -march=native, which can generate instructions not
+# supported by other ARM64 hosts (and some Docker Desktop virtual CPUs).
+ARG TARGETARCH
 RUN brew install python \
     && brew tap rosco-m68k/toolchain \
     && git -C "$(brew --repo rosco-m68k/toolchain)" checkout --detach "${ROSCO_TOOLCHAIN_TAP_REF}" \
     && brew trust rosco-m68k/toolchain \
+    && if [ "${TARGETARCH}" = arm64 ]; then \
+        for formula in binutils-cross-m68k.rb gcc-cross-m68k@13.rb rosco-m68k-toolchain@13.rb vasm-all.rb; do \
+            sed -i '/def install/a\    ENV["HOMEBREW_OPTFLAGS"] = "-march=armv8-a"' "$(brew --repo rosco-m68k/toolchain)/Formula/${formula}"; \
+        done; \
+    fi \
+    && sed -i 's|url "http://phoenix.owl.de/tags/vasm1_9d.tar.gz"|url "https://github.com/StarWolf3000/vasm-mirror.git", revision: "9bd49dbc3ccc5e7017738034084ca2f45bc0ad34"|; /sha256 "0e5d4285bdca8d1db9eae4ea8061788bce603bf5c1f369f070c2218b4915c985"/d' "$(brew --repo rosco-m68k/toolchain)/Formula/vasm-all.rb" \
     && brew install gcc-cross-m68k@13 vasm-all srecord \
     && brew unlink binutils-cross-m68k \
     && brew unlink gcc-cross-m68k@13 \

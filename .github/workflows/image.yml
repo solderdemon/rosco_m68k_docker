@@ -17,7 +17,15 @@ env:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            platform: linux/amd64
+          - runner: ubuntu-24.04-arm
+            platform: linux/arm64
+    runs-on: ${{ matrix.runner }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -30,23 +38,13 @@ jobs:
         with:
           context: .
           load: true
+          platforms: ${{ matrix.platform }}
           tags: rosco-m68k:test
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ matrix.runner }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.runner }}
 
       - name: Smoke-test toolchain
-        run: |
-          docker run --rm rosco-m68k:test m68k-elf-gcc --version
-          docker run --rm rosco-m68k:test sh -c \
-            'printf "int main(void) { return 0; }\n" >/tmp/generic.c &&
-             m68k-elf-gcc -ffreestanding -c /tmp/generic.c -o /tmp/generic.o &&
-             m68k-elf-objdump -f /tmp/generic.o &&
-             printf "#include <rosco_m68k/machine.h>\nint main(void) { return 0; }\n" >/tmp/rosco.c &&
-             m68k-elf-rosco-gcc /tmp/rosco.c -o /tmp/rosco.elf &&
-             m68k-elf-rosco-objdump -f /tmp/rosco.elf &&
-             command -v vasmm68k_mot &&
-             command -v srec_cat &&
-             command -v xosera-copasm'
+        run: docker run --rm --interactive --env HOME=/tmp rosco-m68k:test sh < test/smoke.sh
 
   publish:
     if: github.event_name == 'push'
@@ -57,6 +55,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -81,11 +82,14 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          platforms: linux/amd64
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: |
+            type=gha,scope=ubuntu-latest
+            type=gha,scope=ubuntu-24.04-arm
+            type=gha,scope=publish
+          cache-to: type=gha,mode=max,scope=publish
           provenance: mode=max
           sbom: true
